@@ -22,6 +22,18 @@ VS Code에서 파이썬으로 자기소개 세 줄을 출력하고 GitHub에 첫
 
 두 코드 모두 문장을 출력한 뒤 줄을 바꾼다. Python에서는 파일에 출력문을 바로 작성해 실행할 수 있었다.
 
+### 문자열과 정수에서 달라지는 `+`의 역할
+
+[number.py](./number.py)에서 따옴표의 위치를 바꿔 가며 세 줄의 출력 결과를 비교했다.
+
+| 작성한 코드 | 실행 결과 | 결과가 나온 이유 |
+| --- | --- | --- |
+| `print("10 + 20")` | `10 + 20` | 식 전체가 문자열이라 공백과 `+`까지 그대로 출력됐다. |
+| `print(10 + 20)` | `30` | 두 정수를 더했다. |
+| `print("10" + "20")` | `1020` | 두 문자열을 순서대로 이어 붙였다. |
+
+첫 번째 줄에서는 `+`도 문자열의 일부였다. 두 번째와 세 번째 줄에서는 `+` 양쪽의 자료형에 따라 덧셈과 문자열 연결로 동작이 달라졌다.
+
 ## 3. GitHub 연결과 커밋 기록
 
 GitHub에서 README를 먼저 생성했기 때문에 로컬 폴더에 원격 주소를 등록한 뒤 `git pull origin main`으로 기존 기록을 가져왔다. 첫 전송에는 `git push -u origin main`을 사용해 로컬 `main`이 `origin/main`을 추적하도록 설정했다.
@@ -71,7 +83,7 @@ chcp 65001 | Out-Null
 $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 ```
 
-### 검증 결과
+### 기존 터미널에서 확인한 결과
 
 | 확인 명령 | 관찰한 결과 |
 | --- | --- |
@@ -80,6 +92,31 @@ $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 | `git log -2 --oneline` | `95662fe`와 `5ae6ae8`의 한글 제목이 정상적으로 표시됨 |
 
 한글 출력이 정상으로 돌아왔고 이후 커밋에서는 표준 출력 오류가 다시 나타나지 않았다. 다만 표준 출력 오류의 원인이 한글 깨짐과 같았는지는 확인되지 않았다.
+
+### PowerShell 실행 정책과 프로필 로드 오류
+
+새 Windows PowerShell을 열자 스크립트 실행이 차단돼 프로필을 불러올 수 없다는 오류가 표시됐다. 한글 커밋 제목은 읽을 수 있었지만 코드 페이지가 `949`였고, 외부 프로그램에 텍스트를 보낼 때 쓰는 `$OutputEncoding`은 `us-ascii`였다.
+
+`Get-ExecutionPolicy -List`로 확인하니 모든 범위가 `Undefined`였다. `Get-ExecutionPolicy`로 실제 적용 중인 정책을 확인하니 프로필 실행을 막는 `Restricted`였다. 직접 작성한 프로필이 실행되도록 현재 사용자 범위에서만 정책을 변경했다.
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
+```
+
+### 새 터미널에서 UTF-8 재검증
+
+Windows PowerShell을 새로 열고 인코딩 설정 명령을 다시 입력하지 않은 상태에서 다음 항목을 확인했다.
+
+| 확인 명령 | 관찰한 결과 |
+| --- | --- |
+| `Get-ExecutionPolicy -Scope CurrentUser` | `RemoteSigned` |
+| `chcp` | `Active code page: 65001` |
+| `[Console]::InputEncoding.WebName` | `utf-8` |
+| `[Console]::OutputEncoding.WebName` | `utf-8` |
+| `$OutputEncoding.WebName` | `utf-8` |
+| `git log -2 --oneline` | `7025710`과 `0fd8a1f`의 한글 제목이 정상적으로 표시됨 |
+
+프로필 로드 오류가 사라졌고, 콘솔 입력과 출력뿐 아니라 외부 프로그램에 텍스트를 보낼 때도 UTF-8이 자동으로 적용됐다.
 
 ## 5. 오늘 배운 점
 
